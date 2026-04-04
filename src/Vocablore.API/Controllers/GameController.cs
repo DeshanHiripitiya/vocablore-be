@@ -46,6 +46,20 @@ public class GameController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("record-wrong/{wordId:guid}")]
+    [ProducesResponseType(typeof(WordDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RecordWrongAnswer(Guid wordId, CancellationToken ct)
+    {
+        var userId = await GetCurrentUserIdAsync(ct);
+        if (userId == Guid.Empty) return Unauthorized();
+
+        var result = await _gameService.RecordWrongAnswerAsync(userId, wordId, ct);
+        if (result.IsFailure)
+            return result.Error == ErrorCodes.NotFound ? NotFound() : BadRequest(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("finish-session")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> FinishSession([FromBody] FinishSessionRequest request, CancellationToken ct)

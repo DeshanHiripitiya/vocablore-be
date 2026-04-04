@@ -52,6 +52,22 @@ public class GameService : IGameService
         return Result<WordDto>.Success(MapToDto(word));
     }
 
+    public async Task<Result<WordDto>> RecordWrongAnswerAsync(Guid userId, Guid wordId, CancellationToken ct = default)
+    {
+        var word = await _uow.Words.GetByIdAndUserIdAsync(wordId, userId, ct);
+        if (word == null)
+            return Result<WordDto>.Failure(ErrorCodes.NotFound);
+
+        word.Weight = 5;
+        word.IsMastered = false;
+        word.UpdatedAt = DateTime.UtcNow;
+
+        await _uow.Words.UpdateAsync(word, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        return Result<WordDto>.Success(MapToDto(word));
+    }
+
     public async Task<Result<UserDto>> FinishSessionAsync(Guid userId, int correctAnswers, CancellationToken ct = default)
     {
         var user = await _uow.Users.GetByIdAsync(userId, ct);
